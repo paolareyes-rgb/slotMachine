@@ -3,6 +3,16 @@ import '../models/upgrade.dart';
 /// Add a new upgrade = add one entry here.
 const List<Upgrade> kUpgrades = [
   Upgrade(
+    id: 'piggy_bank',
+    name: 'Piggy Bank',
+    description: '+\$0.10 passive income per second',
+    baseCost: 20,
+    costGrowth: 1.5,
+    type: UpgradeType.passiveIncome,
+    effect: 0.10,
+    maxLevel: 3,
+  ),
+  Upgrade(
     id: 'lucky_coin',
     name: 'Lucky Coin',
     description: '+10% payout per level',

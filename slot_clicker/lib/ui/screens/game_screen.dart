@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants.dart';
 import '../../core/number_formatter.dart';
 import '../../providers/game_provider.dart';
 import '../widgets/slot_machine.dart';
@@ -37,6 +38,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final state = ref.watch(gameProvider);
     final manager = ref.watch(upgradeManagerProvider);
     final perSec = manager.autoSpinsPerSecond(state);
+    final passiveIncome = manager.passiveIncomePerSecond(state);
+    final canAffordSpin = state.money >= kBaseSpinCost;
 
     return Scaffold(
       appBar: AppBar(
@@ -67,7 +70,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           children: [
             Text('\$${formatNumber(state.money)}',
                 style: Theme.of(context).textTheme.displayMedium),
-            Text('x${manager.payoutMultiplier(state).toStringAsFixed(2)} payout'
+            Text('+\$${passiveIncome.toStringAsFixed(2)}/s'
+                '  •  x${manager.payoutMultiplier(state).toStringAsFixed(2)} payout'
                 '  •  ${perSec.toStringAsFixed(1)} auto pulls/s'),
             const SizedBox(height: 34),
             const SlotMachine(),
@@ -77,9 +81,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               style: FilledButton.styleFrom(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 40, vertical: 20)),
-              onPressed: () => ref.read(gameProvider.notifier).pullLever(),
+              onPressed: canAffordSpin
+                  ? () => ref.read(gameProvider.notifier).pullLever()
+                  : null,
               icon: const Icon(Icons.casino),
-              label: const Text('PULL', style: TextStyle(fontSize: 22)),
+              label: Text('PULL (\$${kBaseSpinCost.toStringAsFixed(2)})',
+                  style: const TextStyle(fontSize: 22)),
             ),
           ],
         ),

@@ -12,6 +12,10 @@ class MockSaveService implements SaveService {
   Future<void> save(GameState state) async {}
   @override
   Future<void> wipe() async {}
+  @override
+  int? getPlayerId() => null;
+  @override
+  Future<void> savePlayerId(int id) async {}
 }
 
 void main() {
@@ -22,13 +26,14 @@ void main() {
           saveServiceProvider.overrideWithValue(MockSaveService()),
           initialStateProvider.overrideWithValue(GameState.initial()),
           offlineEarningsProvider.overrideWithValue(0),
+          currentPlayerIdProvider.overrideWith((ref) => 1),
         ],
         child: const SlotClickerApp(),
       ),
     );
 
     expect(find.text('Slot Clicker'), findsOneWidget);
-    expect(find.text('PULL'), findsOneWidget);
+    expect(find.textContaining('PULL'), findsOneWidget);
   });
 }
 
