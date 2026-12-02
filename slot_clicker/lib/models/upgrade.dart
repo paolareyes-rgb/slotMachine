@@ -1,7 +1,7 @@
 import 'dart:math';
 
 /// Add new effect types here, then handle them in UpgradeManager.
-enum UpgradeType { payoutMultiplier, autoSpin, luck }
+enum UpgradeType { payoutMultiplier, autoSpin, luck, passiveIncome }
 
 class Upgrade {
   final String id;
@@ -11,6 +11,7 @@ class Upgrade {
   final double costGrowth;
   final UpgradeType type;
   final double effect; // per level owned
+  final int? maxLevel;
 
   const Upgrade({
     required this.id,
@@ -20,7 +21,10 @@ class Upgrade {
     required this.costGrowth,
     required this.type,
     required this.effect,
+    this.maxLevel,
   });
+
+  bool isMaxedOut(int owned) => maxLevel != null && owned >= maxLevel!;
 
   double costAt(int owned) => baseCost * pow(costGrowth, owned);
 }

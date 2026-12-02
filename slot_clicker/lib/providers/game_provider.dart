@@ -44,15 +44,16 @@ class GameNotifier extends Notifier<GameState> {
 
   /// Called by the lever.
   void pullLever() {
+    if (state.money < kBaseSpinCost) return;
     HapticFeedback.mediumImpact();
     _spin();
   }
 
-
-
   Future<void> _spin() async {
+    if (state.money < kBaseSpinCost) return;
+
     final result =
-    ref.read(slotEngineProvider).spin(luck: _manager.luck(state));
+        ref.read(slotEngineProvider).spin(luck: _manager.luck(state));
 
     final payout =
         result.basePayout * _manager.payoutMultiplier(state);
@@ -60,7 +61,7 @@ class GameNotifier extends Notifier<GameState> {
     ref.read(lastSpinProvider.notifier).state = result;
 
     state = state.copyWith(
-      money: state.money + payout,
+      money: state.money - kBaseSpinCost + payout,
       totalSpins: state.totalSpins + 1,
     );
 
@@ -82,7 +83,6 @@ class GameNotifier extends Notifier<GameState> {
     }
   }
 
-
   bool buyUpgrade(String id) {
     final next = _manager.purchase(id, state);
     if (next == null) return false;
@@ -90,11 +90,19 @@ class GameNotifier extends Notifier<GameState> {
     return true;
   }
 
-  /// The one and only game loop: idle spins + autosave.
+  /// The one and only game loop: passive income + idle spins + autosave.
   void _tick() {
+    final dt = kTick.inMilliseconds / 1000.0;
+    final passive = _manager.passiveIncomePerSecond(state) * dt;
+
+    // Apply passive income
+    state = state.copyWith(money: state.money + passive);
+
+    // Process auto-spins only if the player can afford them
     final perSecond = _manager.autoSpinsPerSecond(state);
-    _spinAccumulator += perSecond * (kTick.inMilliseconds / 1000);
+    _spinAccumulator += perSecond * dt;
     while (_spinAccumulator >= 1) {
+      if (state.money < kBaseSpinCost) break;
       _spinAccumulator -= 1;
       _spin();
     }

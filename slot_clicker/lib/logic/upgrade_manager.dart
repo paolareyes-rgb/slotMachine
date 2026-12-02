@@ -1,3 +1,4 @@
+import '../core/constants.dart';
 import '../models/game_state.dart';
 import '../models/upgrade.dart';
 
@@ -10,11 +11,13 @@ class UpgradeManager {
 
   double costOf(Upgrade u, GameState s) => u.costAt(s.ownedCount(u.id));
 
-  bool canAfford(Upgrade u, GameState s) => s.money >= costOf(u, s);
+  bool canAfford(Upgrade u, GameState s) =>
+      !u.isMaxedOut(s.ownedCount(u.id)) && s.money >= costOf(u, s);
 
   /// Returns the new state, or null if the purchase isn't possible.
   GameState? purchase(String id, GameState s) {
     final u = byId(id);
+    if (u.isMaxedOut(s.ownedCount(id))) return null;
     final cost = costOf(u, s);
     if (s.money < cost) return null;
     return s.copyWith(
@@ -32,4 +35,6 @@ class UpgradeManager {
       1 + _sum(s, UpgradeType.payoutMultiplier);
   double autoSpinsPerSecond(GameState s) => _sum(s, UpgradeType.autoSpin);
   double luck(GameState s) => _sum(s, UpgradeType.luck);
+  double passiveIncomePerSecond(GameState s) =>
+      kBasePassiveIncomePerSec + _sum(s, UpgradeType.passiveIncome);
 }
