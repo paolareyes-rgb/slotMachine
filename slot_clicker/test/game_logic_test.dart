@@ -34,7 +34,26 @@ void main() {
 
   test('cannot buy what you cannot afford', () {
     const manager = UpgradeManager(kUpgrades);
-    expect(manager.purchase(kUpgrades.first.id, GameState.initial()), isNull);
+    final poorState = GameState.initial().copyWith(money: 0);
+    expect(manager.purchase(kUpgrades.first.id, poorState), isNull);
+  });
+
+  test('passive income calculation', () {
+    const manager = UpgradeManager(kUpgrades);
+    var state = GameState.initial();
+    expect(manager.passiveIncomePerSecond(state), 0.10);
+  });
+
+  test('maxLevel cap prevents purchasing beyond limit', () {
+    const manager = UpgradeManager(kUpgrades);
+    var state = GameState.initial().copyWith(money: 10000);
+    final u = manager.byId('piggy_bank');
+    for (var i = 0; i < 3; i++) {
+      state = manager.purchase(u.id, state)!;
+    }
+    expect(state.ownedCount(u.id), 3);
+    expect(manager.canAfford(u, state), false);
+    expect(manager.purchase(u.id, state), isNull);
   });
 
   test('save round-trips through json', () {
