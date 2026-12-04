@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants.dart';
 import '../../core/number_formatter.dart';
 import '../../providers/game_provider.dart';
 import '../widgets/confetti_overlay.dart';
@@ -46,9 +47,17 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final state = ref.watch(gameProvider);
     final manager = ref.watch(upgradeManagerProvider);
     final perSec = manager.autoSpinsPerSecond(state);
+    final passiveIncome = manager.passiveIncomePerSecond(state);
+    final hasDual = manager.hasSecondSlot(state);
+    final canAffordSpin = state.money >= kBaseSpinCost;
 
     // Trigger confetti every time 3 matching symbols (jackpot) occur
     ref.listen(lastSpinProvider, (previous, next) {
+      if (next != null && next.isJackpot) {
+        _confettiController.play();
+      }
+    });
+    ref.listen(secondSpinProvider, (previous, next) {
       if (next != null && next.isJackpot) {
         _confettiController.play();
       }
@@ -80,26 +89,46 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           ],
         ),
         body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('\$${formatNumber(state.money)}',
-                  style: Theme.of(context).textTheme.displayMedium),
-              Text(
-                  'x${manager.payoutMultiplier(state).toStringAsFixed(2)} payout'
-                  '  •  ${perSec.toStringAsFixed(1)} auto pulls/s'),
-              const SizedBox(height: 34),
-              const SlotMachine(),
-              const SizedBox(height: 34),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 40, vertical: 20)),
-                onPressed: () => ref.read(gameProvider.notifier).pullLever(),
-                icon: const Icon(Icons.casino),
-                label: const Text('PULL', style: TextStyle(fontSize: 22)),
-              ),
-            ],
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text('\$${formatNumber(state.money)}',
+                    style: Theme.of(context).textTheme.displayMedium),
+                Text('+\$${passiveIncome.toStringAsFixed(2)}/s'
+                    '  •  x${manager.payoutMultiplier(state).toStringAsFixed(2)} payout'
+                    '  •  ${perSec.toStringAsFixed(1)} auto pulls/s'),
+                const SizedBox(height: 24),
+                const SlotMachine(),
+                if (hasDual) ...[
+                  const SizedBox(height: 16),
+                  const Text('Slot Machine #2',
+                      style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.amber)),
+                  const SizedBox(height: 8),
+                  SlotMachine(spinProvider: secondSpinProvider),
+                ],
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 40, vertical: 20)),
+                  onPressed: canAffordSpin
+                      ? () => ref.read(gameProvider.notifier).pullLever()
+                      : null,
+                  icon: const Icon(Icons.casino),
+                  label: Text(
+                    hasDual
+                        ? 'PULL DUAL (\$${(kBaseSpinCost * 2).toStringAsFixed(2)})'
+                        : 'PULL (\$${kBaseSpinCost.toStringAsFixed(2)})',
+                    style: const TextStyle(fontSize: 22),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -56,6 +56,16 @@ void main() {
     expect(manager.purchase(u.id, state), isNull);
   });
 
+  test('dual slots upgrade detection', () {
+    const manager = UpgradeManager(kUpgrades);
+    var state = GameState.initial().copyWith(money: 20000);
+    expect(manager.hasSecondSlot(state), false);
+    state = manager.purchase('second_slot', state)!;
+    expect(manager.hasSecondSlot(state), true);
+    expect(state.ownedCount('second_slot'), 1);
+    expect(manager.canAfford(manager.byId('second_slot'), state), false);
+  });
+
   test('save round-trips through json', () {
     final s = GameState.initial()
         .copyWith(money: 123.5, totalSpins: 7, owned: {'lucky_coin': 3});

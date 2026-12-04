@@ -1,7 +1,7 @@
 import 'dart:math';
 
 /// Add new effect types here, then handle them in UpgradeManager.
-enum UpgradeType { payoutMultiplier, autoSpin, luck, passiveIncome }
+enum UpgradeType { payoutMultiplier, autoSpin, luck, passiveIncome, secondSlot }
 
 class Upgrade {
   final String id;
