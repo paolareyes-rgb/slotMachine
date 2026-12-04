@@ -3,18 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/number_formatter.dart';
 import '../../providers/game_provider.dart';
+import '../widgets/confetti_overlay.dart';
 import '../widgets/slot_machine.dart';
 import 'shop_screen.dart';
 import 'slotdatabase.dart';
 
 class GameScreen extends ConsumerStatefulWidget {
   const GameScreen({super.key});
-//this is a test
+
   @override
   ConsumerState<GameScreen> createState() => _GameScreenState();
 }
 
 class _GameScreenState extends ConsumerState<GameScreen> {
+  final _confettiController = ConfettiController();
+
   @override
   void initState() {
     super.initState();
@@ -33,55 +36,71 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   }
 
   @override
+  void dispose() {
+    _confettiController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final state = ref.watch(gameProvider);
     final manager = ref.watch(upgradeManagerProvider);
     final perSec = manager.autoSpinsPerSecond(state);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Slot Clicker'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.shopping_cart),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ShopScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.leaderboard),
-            tooltip: 'Leaderboard',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const LeaderboardPopup(),
+    // Trigger confetti every time 3 matching symbols (jackpot) occur
+    ref.listen(lastSpinProvider, (previous, next) {
+      if (next != null && next.isJackpot) {
+        _confettiController.play();
+      }
+    });
+
+    return ConfettiOverlay(
+      controller: _confettiController,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Slot Clicker'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.shopping_cart),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ShopScreen()),
               ),
             ),
-          ),
-        ],
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text('\$${formatNumber(state.money)}',
-                style: Theme.of(context).textTheme.displayMedium),
-            Text('x${manager.payoutMultiplier(state).toStringAsFixed(2)} payout'
-                '  •  ${perSec.toStringAsFixed(1)} auto pulls/s'),
-            const SizedBox(height: 34),
-            const SlotMachine(),
-            const SizedBox(height: 34),
-            // TODO: replace with a draggable Lever widget (ui/widgets/lever.dart)
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 40, vertical: 20)),
-              onPressed: () => ref.read(gameProvider.notifier).pullLever(),
-              icon: const Icon(Icons.casino),
-              label: const Text('PULL', style: TextStyle(fontSize: 22)),
+            IconButton(
+              icon: const Icon(Icons.leaderboard),
+              tooltip: 'Leaderboard',
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const LeaderboardPopup(),
+                ),
+              ),
             ),
           ],
+        ),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('\$${formatNumber(state.money)}',
+                  style: Theme.of(context).textTheme.displayMedium),
+              Text(
+                  'x${manager.payoutMultiplier(state).toStringAsFixed(2)} payout'
+                  '  •  ${perSec.toStringAsFixed(1)} auto pulls/s'),
+              const SizedBox(height: 34),
+              const SlotMachine(),
+              const SizedBox(height: 34),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 40, vertical: 20)),
+                onPressed: () => ref.read(gameProvider.notifier).pullLever(),
+                icon: const Icon(Icons.casino),
+                label: const Text('PULL', style: TextStyle(fontSize: 22)),
+              ),
+            ],
+          ),
         ),
       ),
     );
