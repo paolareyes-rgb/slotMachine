@@ -21,6 +21,7 @@ final slotEngineProvider = Provider((ref) => SlotEngine(kSymbols));
 final upgradeManagerProvider =
     Provider((ref) => const UpgradeManager(kUpgrades));
 final lastSpinProvider = StateProvider<SpinResult?>((ref) => null);
+final secondSpinProvider = StateProvider<SpinResult?>((ref) => null);
 
 final gameProvider =
     NotifierProvider<GameNotifier, GameState>(GameNotifier.new);
@@ -52,17 +53,35 @@ class GameNotifier extends Notifier<GameState> {
   Future<void> _spin() async {
     if (state.money < kBaseSpinCost) return;
 
-    final result =
-        ref.read(slotEngineProvider).spin(luck: _manager.luck(state));
+    final engine = ref.read(slotEngineProvider);
+    final luck = _manager.luck(state);
+    final multiplier = _manager.payoutMultiplier(state);
+    final hasDual = _manager.hasSecondSlot(state);
 
-    final payout =
-        result.basePayout * _manager.payoutMultiplier(state);
+    // Spin Machine 1
+    final result1 = engine.spin(luck: luck);
+    final payout1 = result1.basePayout * multiplier;
+    ref.read(lastSpinProvider.notifier).state = result1;
 
-    ref.read(lastSpinProvider.notifier).state = result;
+    var totalCost = kBaseSpinCost;
+    var totalPayout = payout1;
+    var spinsCount = 1;
+
+    SpinResult? result2;
+
+    // Spin Machine 2 if unlocked and affordable
+    if (hasDual && (state.money - kBaseSpinCost) >= kBaseSpinCost) {
+      result2 = engine.spin(luck: luck);
+      final payout2 = result2.basePayout * multiplier;
+      ref.read(secondSpinProvider.notifier).state = result2;
+      totalCost += kBaseSpinCost;
+      totalPayout += payout2;
+      spinsCount += 1;
+    }
 
     state = state.copyWith(
-      money: state.money - kBaseSpinCost + payout,
-      totalSpins: state.totalSpins + 1,
+      money: state.money - totalCost + totalPayout,
+      totalSpins: state.totalSpins + spinsCount,
     );
 
     // Save the player's updated score in SQLite.
@@ -71,11 +90,20 @@ class GameNotifier extends Notifier<GameState> {
     if (playerId != null) {
       await SlotDatabase.instance.recordSpin(
         playerId: playerId,
-        item1: result.reels[0].id,
-        item2: result.reels[1].id,
-        item3: result.reels[2].id,
-        pointsEarned: payout,
+        item1: result1.reels[0].id,
+        item2: result1.reels[1].id,
+        item3: result1.reels[2].id,
+        pointsEarned: payout1,
       );
+      if (result2 != null) {
+        await SlotDatabase.instance.recordSpin(
+          playerId: playerId,
+          item1: result2.reels[0].id,
+          item2: result2.reels[1].id,
+          item3: result2.reels[2].id,
+          pointsEarned: result2.basePayout * multiplier,
+        );
+      }
       await SlotDatabase.instance.updatePlayerScore(
         playerId,
         state.money,
