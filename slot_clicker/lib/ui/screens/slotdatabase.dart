@@ -7,7 +7,7 @@ class SlotDatabase {
   static final SlotDatabase instance = SlotDatabase._init();
   static Database? _database;
 
-  SlotDatabase._init();
+  SlotDatabase._init();..
 
   Future<Database> get database async {
     if (_database != null) return _database!;
