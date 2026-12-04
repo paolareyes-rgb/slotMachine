@@ -37,4 +37,5 @@ class UpgradeManager {
   double luck(GameState s) => _sum(s, UpgradeType.luck);
   double passiveIncomePerSecond(GameState s) =>
       kBasePassiveIncomePerSec + _sum(s, UpgradeType.passiveIncome);
+  bool hasSecondSlot(GameState s) => _sum(s, UpgradeType.secondSlot) > 0;
 }

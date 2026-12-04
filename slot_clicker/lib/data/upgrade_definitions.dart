@@ -48,4 +48,14 @@ const List<Upgrade> kUpgrades = [
     type: UpgradeType.payoutMultiplier,
     effect: 1.0,
   ),
+  Upgrade(
+    id: 'second_slot',
+    name: 'Dual Slots',
+    description: 'Unlocks a 2nd slot machine that spins simultaneously!',
+    baseCost: 10000,
+    costGrowth: 1.0,
+    type: UpgradeType.secondSlot,
+    effect: 1.0,
+    maxLevel: 1,
+  ),
 ];
