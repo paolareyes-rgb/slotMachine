@@ -113,7 +113,7 @@ class _ConfettiPainter extends CustomPainter {
       final x = (p.x + sin(progress * 8 + p.x * 10) * 0.05) * size.width;
 
       final paint = Paint()
-        ..color = p.color.withOpacity((1 - progress).clamp(0.0, 1.0))
+        ..color = p.color.withAlpha(((1 - progress).clamp(0.0, 1.0) * 255).round())
         ..style = PaintingStyle.fill;
 
       canvas.save();
