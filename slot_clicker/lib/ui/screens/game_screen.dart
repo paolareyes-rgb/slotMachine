@@ -63,12 +63,23 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       }
     });
 
+    final themeMode = ref.watch(themeModeProvider);
+    final isDark = themeMode == ThemeMode.dark;
+
     return ConfettiOverlay(
       controller: _confettiController,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Slot Clicker'),
           actions: [
+            IconButton(
+              icon: Icon(isDark ? Icons.wb_sunny : Icons.nights_stay),
+              tooltip: isDark ? 'Switch to Day Mode' : 'Switch to Night Mode',
+              onPressed: () {
+                ref.read(themeModeProvider.notifier).state =
+                    isDark ? ThemeMode.light : ThemeMode.dark;
+              },
+            ),
             IconButton(
               icon: const Icon(Icons.shopping_cart),
               onPressed: () => Navigator.push(
